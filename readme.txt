@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.9.4
+Stable tag: 1.9.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,9 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.9.5 =
+* New: "Dropdown placeholder" per form in the submission messages box. Sets the first, empty option of Select fields; leave it empty to keep the default "Please choose".
 
 = 1.9.4 =
 * New: Select fields support separate labels and submitted values via "Label|value" (as in Contact Form 7), e.g. "United for Children|unicef". Entries without a pipe keep working as before. Validation, Pipedrive mapping, emails and the custom endpoint preview all use the submitted value.
