@@ -364,14 +364,14 @@ class Pdlead_Form_Renderer {
 				break;
 
 			case 'select':
-				$options = self::split_options( isset( $field['options'] ) ? $field['options'] : '' );
+				$choices = Pdlead_Form_CPT::select_choices( isset( $field['options'] ) ? $field['options'] : '' );
 				?>
 				<p class="pdlead-row">
 					<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ) . $req_mark; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
 					<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo $req_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 						<option value=""><?php esc_html_e( 'Please choose', 'pipedrive-lead-forms' ); ?></option>
-						<?php foreach ( $options as $option ) : ?>
-							<option value="<?php echo esc_attr( $option ); ?>"><?php echo esc_html( $option ); ?></option>
+						<?php foreach ( $choices as $value => $text ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $text ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				</p>
@@ -418,17 +418,6 @@ class Pdlead_Form_Renderer {
 		}
 
 		return ob_get_clean();
-	}
-
-	/**
-	 * Split a comma separated options string into a clean array.
-	 *
-	 * @param string $raw Raw options string.
-	 * @return string[]
-	 */
-	private static function split_options( $raw ) {
-		$parts = array_map( 'trim', explode( ',', (string) $raw ) );
-		return array_values( array_filter( $parts, 'strlen' ) );
 	}
 
 	/**

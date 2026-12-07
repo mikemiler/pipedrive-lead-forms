@@ -318,14 +318,16 @@
 	 * Pass the background color behind the form to the CSS, so a floating label
 	 * covers the field border with the color the page actually shows. Uses the
 	 * first ancestor with an opaque background color; without one, the CSS
-	 * fallback applies.
+	 * fallback applies. Browsers serialize an opaque color as rgb(...) and any
+	 * alpha below 1 as rgba(...) or with a "/ alpha" part, so those are skipped:
+	 * the border would show through a translucent label background.
 	 *
 	 * @param {HTMLElement} form Form element.
 	 */
 	function setPageBackground( form ) {
 		for ( var el = form.parentElement; el; el = el.parentElement ) {
 			var color = window.getComputedStyle( el ).backgroundColor;
-			if ( color && color !== 'transparent' && ! /,\s*0\)$/.test( color ) ) {
+			if ( color && color !== 'transparent' && color.indexOf( 'rgba' ) !== 0 && color.indexOf( '/' ) === -1 ) {
 				form.style.setProperty( '--pdlead-page-bg', color );
 				return;
 			}

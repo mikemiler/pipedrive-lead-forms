@@ -325,8 +325,9 @@ class Pdlead_Rest_Controller {
 					break;
 				case 'select':
 					$value   = sanitize_text_field( is_scalar( $raw ) ? $raw : '' );
-					$options = array_map( 'trim', explode( ',', isset( $field['options'] ) ? $field['options'] : '' ) );
-					$payload[ $key ] = in_array( $value, $options, true ) ? $value : '';
+					$choices = Pdlead_Form_CPT::select_choices( isset( $field['options'] ) ? $field['options'] : '' );
+					// Only a value is accepted, never the label shown for it.
+					$payload[ $key ] = ( '' !== $value && isset( $choices[ $value ] ) ) ? $value : '';
 					break;
 				case 'hidden':
 					// Fixed value from the form definition. The request value is

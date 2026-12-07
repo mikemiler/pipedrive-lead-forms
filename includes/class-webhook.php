@@ -817,8 +817,8 @@ class Pdlead_Webhook {
 					$value = "First line with \"quotes\"\nSecond line: Grüße";
 					break;
 				case 'select':
-					$choices = array_map( 'trim', explode( ',', $options ) );
-					$value   = $choices[0];
+					$choices = Pdlead_Form_CPT::select_choices( $options );
+					$value   = $choices ? (string) key( $choices ) : '';
 					break;
 				case 'checkbox':
 				case 'consent':

@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.9.3
+Stable tag: 1.9.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,10 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.9.4 =
+* New: Select fields support separate labels and submitted values via "Label|value" (as in Contact Form 7), e.g. "United for Children|unicef". Entries without a pipe keep working as before. Validation, Pipedrive mapping, emails and the custom endpoint preview all use the submitted value.
+* Fixed: the floating label background ignored opaque page colors without a blue part, such as black or yellow, and accepted translucent ones that let the border show through.
 
 = 1.9.3 =
 * New: own sample data for the custom endpoint. The new "Sample data" field takes one "field_key: value" or "cookie:name: value" per line and replaces the generated values in the preview and the test request, e.g. a valid zip code for an API that checks it. Saved with the form, never used for real submissions.

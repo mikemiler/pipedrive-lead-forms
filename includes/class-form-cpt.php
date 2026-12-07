@@ -122,6 +122,28 @@ class Pdlead_Form_CPT {
 	}
 
 	/**
+	 * Parse the Options column of a Select field.
+	 *
+	 * Entries are comma separated. "Label|value" shows Label and submits
+	 * value, as in Contact Form 7; an entry without a pipe is its own value.
+	 *
+	 * @param string $raw Options column.
+	 * @return array Label keyed by value, in the admin's order.
+	 */
+	public static function select_choices( $raw ) {
+		$choices = array();
+		foreach ( explode( ',', (string) $raw ) as $entry ) {
+			$parts = array_map( 'trim', explode( '|', $entry, 2 ) );
+			$value = isset( $parts[1] ) && '' !== $parts[1] ? $parts[1] : $parts[0];
+			if ( '' === $value ) {
+				continue;
+			}
+			$choices[ $value ] = '' !== $parts[0] ? $parts[0] : $value;
+		}
+		return $choices;
+	}
+
+	/**
 	 * Whether a form sends its submissions to Pipedrive.
 	 *
 	 * @param int $post_id Form post ID.
@@ -418,6 +440,7 @@ class Pdlead_Form_CPT {
 		echo '<p class="description">' . esc_html__( 'Define the fields shown in the form and how each maps to Pipedrive. At least one field should map to Person: Email.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'Organization fields are only sent when a field maps to Organization: Name. For Pipedrive choice fields use a Select field whose options match the Pipedrive option labels. Values Pipedrive cannot accept, and all values when an organization with the same name already exists, are added to the lead note instead.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'Lead fields are the custom fields leads share with deals in Pipedrive. Values Pipedrive cannot accept are added to the lead note instead.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'For Select fields, separate options with commas. To show a different text than the submitted value, write Label|value, e.g. "United for Children|unicef".', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'For Hidden fields, enter the fixed value in the Options / value column. For Cookie value fields, pick the cookie to read from the suggestions (the cookies listed in the settings) or type any other cookie name. Both are added on the server at submission and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
 		if ( null === $pd_fields['org'] || null === $pd_fields['lead'] ) {
 			echo '<p class="description">' . esc_html__( 'Pipedrive organization or lead fields could not be loaded. Save a valid API token and run "Test Pipedrive connection" in the settings to map form fields to them.', 'pipedrive-lead-forms' ) . '</p>';
@@ -589,11 +612,11 @@ class Pdlead_Form_CPT {
 
 			$data = '';
 			if ( $pd_field['options'] ) {
-				// Labels containing a comma can never match, the Options column is comma separated.
+				// Labels containing a comma or pipe cannot be prefilled as bare values: comma separates options, pipe splits Label|value.
 				$labels = array_filter(
 					array_column( $pd_field['options'], 'label' ),
 					static function ( $label ) {
-						return false === strpos( $label, ',' );
+						return false === strpos( $label, ',' ) && false === strpos( $label, '|' );
 					}
 				);
 				$data   = ' data-pdlead-options="' . esc_attr( implode( ', ', $labels ) ) . '"';
