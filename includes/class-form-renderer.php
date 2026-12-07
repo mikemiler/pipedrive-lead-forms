@@ -273,11 +273,15 @@ class Pdlead_Form_Renderer {
 		// Form specific texts handled on the client: the error text is the fallback
 		// when the request never reaches the server (a network failure), and the
 		// sending text shows while the request is in flight.
-		$error_message   = Pdlead_Form_CPT::get_error_message( $form_id );
-		$sending_message = Pdlead_Form_CPT::get_sending_message( $form_id );
-		$button_text     = Pdlead_Form_CPT::get_button_text( $form_id );
+		$error_message      = Pdlead_Form_CPT::get_error_message( $form_id );
+		$sending_message    = Pdlead_Form_CPT::get_sending_message( $form_id );
+		$button_text        = Pdlead_Form_CPT::get_button_text( $form_id );
+		$select_placeholder = Pdlead_Form_CPT::get_select_placeholder( $form_id );
 		if ( '' === $button_text ) {
 			$button_text = __( 'Send', 'pipedrive-lead-forms' );
+		}
+		if ( '' === $select_placeholder ) {
+			$select_placeholder = __( 'Please choose', 'pipedrive-lead-forms' );
 		}
 
 		++self::$instance;
@@ -295,7 +299,7 @@ class Pdlead_Form_Renderer {
 		?>
 		<form class="pdlead-form pdlead-design-<?php echo esc_attr( $design ); ?>" method="post" data-pdlead-form="<?php echo esc_attr( $form_id ); ?>" data-pdlead-error="<?php echo esc_attr( $error_message ); ?>" data-pdlead-sending="<?php echo esc_attr( $sending_message ); ?>" data-pdlead-max-bytes="<?php echo esc_attr( $max_bytes ); ?>" data-pdlead-max-files="<?php echo esc_attr( $max_files ); ?>" data-pdlead-max-total="<?php echo esc_attr( $max_total ); ?>" novalidate>
 			<?php foreach ( $fields as $field ) : ?>
-				<?php echo self::render_field( $field, $id_prefix ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php echo self::render_field( $field, $id_prefix, $select_placeholder ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<?php endforeach; ?>
 
 			<?php // Honeypot: hidden from humans, assistive tech and keyboard nav. ?>
@@ -326,11 +330,12 @@ class Pdlead_Form_Renderer {
 	/**
 	 * Render a single form field.
 	 *
-	 * @param array  $field     Field definition.
-	 * @param string $id_prefix Element ID prefix unique to this form instance.
+	 * @param array  $field              Field definition.
+	 * @param string $id_prefix          Element ID prefix unique to this form instance.
+	 * @param string $select_placeholder First, empty option text for select fields.
 	 * @return string
 	 */
-	private static function render_field( $field, $id_prefix ) {
+	private static function render_field( $field, $id_prefix, $select_placeholder = '' ) {
 		$key      = isset( $field['key'] ) ? $field['key'] : '';
 		$label    = isset( $field['label'] ) ? $field['label'] : '';
 		$type     = isset( $field['type'] ) ? $field['type'] : 'text';
@@ -365,11 +370,14 @@ class Pdlead_Form_Renderer {
 
 			case 'select':
 				$choices = Pdlead_Form_CPT::select_choices( isset( $field['options'] ) ? $field['options'] : '' );
+				if ( '' === $select_placeholder ) {
+					$select_placeholder = __( 'Please choose', 'pipedrive-lead-forms' );
+				}
 				?>
 				<p class="pdlead-row">
 					<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ) . $req_mark; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
 					<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo $req_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-						<option value=""><?php esc_html_e( 'Please choose', 'pipedrive-lead-forms' ); ?></option>
+						<option value=""><?php echo esc_html( $select_placeholder ); ?></option>
 						<?php foreach ( $choices as $value => $text ) : ?>
 							<option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $text ); ?></option>
 						<?php endforeach; ?>

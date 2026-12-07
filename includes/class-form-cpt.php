@@ -14,12 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Pdlead_Form_CPT {
 
-	const META_FIELDS         = '_pdlead_fields';
-	const META_SUCCESS_MSG    = '_pdlead_success_message';
-	const META_ERROR_MSG      = '_pdlead_error_message';
-	const META_VALIDATION_MSG = '_pdlead_validation_message';
-	const META_SENDING_MSG    = '_pdlead_sending_message';
-	const META_BUTTON_TEXT    = '_pdlead_button_text';
+	const META_FIELDS             = '_pdlead_fields';
+	const META_SUCCESS_MSG        = '_pdlead_success_message';
+	const META_ERROR_MSG          = '_pdlead_error_message';
+	const META_VALIDATION_MSG     = '_pdlead_validation_message';
+	const META_SENDING_MSG        = '_pdlead_sending_message';
+	const META_BUTTON_TEXT        = '_pdlead_button_text';
+	const META_SELECT_PLACEHOLDER = '_pdlead_select_placeholder';
 
 	/**
 	 * Design key of the form. Empty means the default from the settings.
@@ -397,6 +398,16 @@ class Pdlead_Form_CPT {
 	}
 
 	/**
+	 * Get the form specific dropdown placeholder text, or '' when none is set.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return string
+	 */
+	public static function get_select_placeholder( $post_id ) {
+		return (string) get_post_meta( $post_id, self::META_SELECT_PLACEHOLDER, true );
+	}
+
+	/**
 	 * Render the field editor meta box.
 	 *
 	 * @param WP_Post $post Current post.
@@ -478,12 +489,16 @@ class Pdlead_Form_CPT {
 		$validation_message = self::get_validation_message( $post->ID );
 		$sending_message    = self::get_sending_message( $post->ID );
 		$button_text        = self::get_button_text( $post->ID );
+		$select_placeholder = self::get_select_placeholder( $post->ID );
 
 		echo '<h2 class="pdlead-messages-title">' . esc_html__( 'Submission messages', 'pipedrive-lead-forms' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Shown to the visitor around submitting the form. Leave empty to use the default text. HTML links are allowed in the messages.', 'pipedrive-lead-forms' ) . '</p>';
 
 		echo '<p><label for="pdlead-button-text"><strong>' . esc_html__( 'Button text', 'pipedrive-lead-forms' ) . '</strong></label><br />';
 		echo '<input type="text" id="pdlead-button-text" name="pdlead_button_text" class="widefat" value="' . esc_attr( $button_text ) . '" placeholder="' . esc_attr__( 'Send', 'pipedrive-lead-forms' ) . '" /></p>';
+
+		echo '<p><label for="pdlead-select-placeholder"><strong>' . esc_html__( 'Dropdown placeholder', 'pipedrive-lead-forms' ) . '</strong></label><br />';
+		echo '<input type="text" id="pdlead-select-placeholder" name="pdlead_select_placeholder" class="widefat" value="' . esc_attr( $select_placeholder ) . '" placeholder="' . esc_attr__( 'Please choose', 'pipedrive-lead-forms' ) . '" /></p>';
 
 		echo '<p><label for="pdlead-success-message"><strong>' . esc_html__( 'Success message', 'pipedrive-lead-forms' ) . '</strong></label><br />';
 		echo '<textarea id="pdlead-success-message" name="pdlead_success_message" rows="2" class="widefat" placeholder="' . esc_attr__( 'Thank you. Your message has been sent.', 'pipedrive-lead-forms' ) . '">' . esc_textarea( $success_message ) . '</textarea></p>';
@@ -722,9 +737,12 @@ class Pdlead_Form_CPT {
 		update_post_meta( $post_id, self::META_VALIDATION_MSG, $validation_message );
 		update_post_meta( $post_id, self::META_SENDING_MSG, $sending_message );
 
-		// The button text is plain text: a button cannot hold links.
+		// The button text and dropdown placeholder are plain text: neither can hold links.
 		$button_text = isset( $_POST['pdlead_button_text'] ) ? sanitize_text_field( wp_unslash( $_POST['pdlead_button_text'] ) ) : '';
 		update_post_meta( $post_id, self::META_BUTTON_TEXT, $button_text );
+
+		$select_placeholder = isset( $_POST['pdlead_select_placeholder'] ) ? sanitize_text_field( wp_unslash( $_POST['pdlead_select_placeholder'] ) ) : '';
+		update_post_meta( $post_id, self::META_SELECT_PLACEHOLDER, $select_placeholder );
 
 		$design = isset( $_POST['pdlead_design'] ) ? sanitize_key( wp_unslash( $_POST['pdlead_design'] ) ) : '';
 		update_post_meta( $post_id, self::META_DESIGN, array_key_exists( $design, Pdlead_Form_Renderer::designs() ) ? $design : '' );
