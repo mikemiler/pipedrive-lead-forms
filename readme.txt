@@ -75,6 +75,9 @@ Updates are delivered via GitHub, not wordpress.org.
 == Changelog ==
 
 = 1.10.1 =
+* New: "Error status" for the custom endpoint: the HTTP status codes whose answer lists field errors, comma separated (default 422, e.g. "400, 422").
+* New: "Error path": where the field errors are in the JSON answer, as a dotted path such as result.fieldErrors. Empty keeps "data.errors", else "errors". A list of values per field uses its first entry, as Laravel returns it ({"errors": {"email": ["The email is invalid."]}}).
+* New: "*: text" in the error texts applies to every error code without its own text, and {code} in a text is replaced by the returned value. "*: {code}" shows the messages of an endpoint that returns text instead of codes.
 * Fixed: in the "Outline with floating labels" design, text, email, phone and textarea fields and checkboxes did not get the red error border, only selects did. Their own border color was more specific than the error rule.
 
 = 1.10.0 =
