@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.10.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.10.1 =
+* New: "Error status" for the custom endpoint: the HTTP status codes whose answer lists field errors, comma separated (default 422, e.g. "400, 422").
+* New: "Error path": where the field errors are in the JSON answer, as a dotted path such as result.fieldErrors. Empty keeps "data.errors", else "errors". A list of values per field uses its first entry, as Laravel returns it ({"errors": {"email": ["The email is invalid."]}}).
+* New: "*: text" in the error texts applies to every error code without its own text, and {code} in a text is replaced by the returned value. "*: {code}" shows the messages of an endpoint that returns text instead of codes.
+* Fixed: in the "Outline with floating labels" design, text, email, phone and textarea fields and checkboxes did not get the red error border, only selects did. Their own border color was more specific than the error rule.
 
 = 1.10.0 =
 * New: input errors of the custom endpoint reach the visitor. The endpoint is now called while the visitor waits. When it answers HTTP 422 with field errors, e.g. {"success":false,"data":{"errors":{"postal_code":"invalid_plz"}}}, the form shows the validation message of the form, marks the affected fields and shows a text below each of them instead of the success message. The submission is then not stored, emailed or sent to Pipedrive, like a failed validation, so the corrected one is the only one.

@@ -81,12 +81,6 @@
 	border-color: var(--pdlead-ink);
 }
 
-.pdlead-design-outline .pdlead-row [aria-invalid="true"] {
-	border-color: var(--pdlead-error);
-	box-shadow: none;
-	outline: none;
-}
-
 .pdlead-design-outline .pdlead-field-error {
 	color: var(--pdlead-error);
 }
@@ -354,4 +348,15 @@
 		padding-right: 24px;
 		padding-left: 24px;
 	}
+}
+
+/*
+ * Invalid fields. Last in the file and as specific as the base rules of text
+ * fields, selects and checkboxes (class, class, element, attribute), so the
+ * error border wins over their own border color.
+ */
+.pdlead-design-outline .pdlead-row :is(input, textarea, select)[aria-invalid="true"] {
+	border-color: var(--pdlead-error);
+	box-shadow: none;
+	outline: none;
 }
