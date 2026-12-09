@@ -194,10 +194,12 @@ class Pdlead_Rest_Controller {
 		if ( $uploads['invalid'] || $invalid ) {
 			// Remove just-stored files so a rejected submission leaves nothing behind.
 			self::delete_payload_files( $payload );
-			$keys = array( 'fields' => array_values( array_unique( array_merge( $invalid, $uploads['invalid'] ) ) ) );
+			$keys = array( 'fields' => array_values( array_unique( array_merge( array_keys( $invalid ), $uploads['invalid'] ) ) ) );
 			if ( ! $invalid ) {
 				return self::error( 'file', __( 'A file could not be accepted. Please check its type and size and try again.', 'pipedrive-lead-forms' ), 422, $form_id, $keys );
 			}
+			// The same texts as for endpoint errors, by code.
+			$keys['messages'] = array_filter( Pdlead_Webhook::error_messages( $form_id, $invalid ), 'strlen' );
 			return self::error( 'validation', __( 'Please complete all required fields correctly.', 'pipedrive-lead-forms' ), 422, $form_id, $keys );
 		}
 
@@ -552,7 +554,7 @@ class Pdlead_Rest_Controller {
 	 *
 	 * @param array $fields  Field definitions.
 	 * @param array $payload Sanitized values.
-	 * @return array List of invalid field keys.
+	 * @return array<string,string> Error code ("required" or "invalid_email") keyed by invalid field key.
 	 */
 	private static function validate( $fields, $payload ) {
 		$invalid = array();
@@ -565,11 +567,11 @@ class Pdlead_Rest_Controller {
 
 			$is_empty = is_array( $value ) ? empty( $value ) : ( '' === $value );
 			if ( $required && $is_empty ) {
-				$invalid[] = $key;
+				$invalid[ $key ] = 'required';
 				continue;
 			}
 			if ( 'email' === $type && ! is_array( $value ) && '' !== $value && ! is_email( $value ) ) {
-				$invalid[] = $key;
+				$invalid[ $key ] = 'invalid_email';
 			}
 		}
 

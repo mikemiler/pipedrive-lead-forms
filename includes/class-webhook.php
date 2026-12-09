@@ -179,7 +179,7 @@ class Pdlead_Webhook {
 
 		echo '<tr><th scope="row"><label for="pdlead-webhook-messages">' . esc_html__( 'Error texts', 'pipedrive-lead-forms' ) . '</label></th><td>';
 		echo '<textarea id="pdlead-webhook-messages" name="' . esc_attr( $name ) . '[messages]" rows="4" class="large-text code" placeholder="required: This field is required.&#10;invalid_email: Please enter a valid email address.&#10;*: Please check this entry.">' . esc_textarea( $config['messages'] ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'Optional. Texts shown below a field with an endpoint error, one per line as "error_code: text". "*: text" applies to every code without its own text. {code} in a text is replaced by the returned value, so "*: {code}" shows the messages of an endpoint that returns text instead of codes. Without a text the field is only marked; the general text is the validation message of the form.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Optional. Texts shown below a field with an error, one per line as "error_code: text". They also apply to the checks of the form itself: "required" for an empty required field and "invalid_email" for an invalid email address. "*: text" applies to every code without its own text. {code} in a text is replaced by the returned value, so "*: {code}" shows the messages of an endpoint that returns text instead of codes. Without a text the field is only marked; the general text is the validation message of the form.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '</td></tr>';
 
 		echo '<tr><th scope="row"><label for="pdlead-webhook-sample">' . esc_html__( 'Sample data', 'pipedrive-lead-forms' ) . '</label></th><td>';
@@ -771,8 +771,6 @@ class Pdlead_Webhook {
 
 		$targets = array();
 		self::collect_targets( json_decode( $config['body'], true ), '', $targets );
-		$texts = self::error_texts( $config['messages'] );
-
 		$found = array();
 		foreach ( $errors as $name => $code ) {
 			$name = (string) $name;
@@ -783,7 +781,25 @@ class Pdlead_Webhook {
 			if ( is_array( $code ) ) {
 				$code = reset( $code );
 			}
-			$code = is_scalar( $code ) ? trim( (string) $code ) : '';
+			$found[ $key ] = is_scalar( $code ) ? trim( (string) $code ) : '';
+		}
+		return self::error_messages( $form_id, $found );
+	}
+
+	/**
+	 * Texts shown below the fields for error codes, from the "Error texts" of
+	 * the form: the text of the code, else "*", else none. {code} in a text is
+	 * replaced by the code. Used for endpoint errors and the form's own checks.
+	 *
+	 * @param int                  $form_id Form post ID.
+	 * @param array<string,string> $codes   Error codes keyed by field key.
+	 * @return array<string,string> Text (may be '') keyed by field key.
+	 */
+	public static function error_messages( $form_id, $codes ) {
+		$config = self::get( $form_id );
+		$texts  = self::error_texts( $config['messages'] );
+		$found  = array();
+		foreach ( $codes as $key => $code ) {
 			$text = '';
 			if ( isset( $texts[ $code ] ) ) {
 				$text = $texts[ $code ];
