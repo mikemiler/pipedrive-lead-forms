@@ -87,6 +87,10 @@
 	outline: none;
 }
 
+.pdlead-design-outline .pdlead-field-error {
+	color: var(--pdlead-error);
+}
+
 /*
  * Floating label. While the field is empty and not focused, the label sits
  * inside it where the placeholder text would be. On focus or once a value is

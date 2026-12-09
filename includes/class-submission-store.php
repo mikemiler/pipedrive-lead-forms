@@ -119,6 +119,17 @@ class Pdlead_Submission_Store {
 	}
 
 	/**
+	 * Delete a single row. Its files are left to the caller.
+	 *
+	 * @param int $id Row ID.
+	 * @return bool
+	 */
+	public static function delete( $id ) {
+		global $wpdb;
+		return (bool) $wpdb->delete( self::table(), array( 'id' => (int) $id ), array( '%d' ) );
+	}
+
+	/**
 	 * Fetch a single submission row as an associative array.
 	 *
 	 * @param int $id Row ID.

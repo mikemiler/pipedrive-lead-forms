@@ -110,14 +110,51 @@
 	}
 
 	/**
-	 * Remove every invalid marker of a form.
+	 * Show a text below each field that has one, linked to the field for
+	 * screen readers. The text is set as plain text, never as markup.
+	 *
+	 * @param {HTMLElement} form     Form element.
+	 * @param {Object}      messages Texts keyed by field key.
+	 */
+	function showFieldMessages( form, messages ) {
+		Object.keys( messages || {} ).forEach( function ( key ) {
+			var inputs = fieldInputs( form, key );
+			var input = inputs[ inputs.length - 1 ];
+			var row = input && input.closest( '.pdlead-row' );
+			if ( ! row || ! input.id ) {
+				return;
+			}
+			var note = document.createElement( 'span' );
+			note.className = 'pdlead-field-error';
+			note.id = input.id + '-error';
+			note.textContent = messages[ key ];
+			row.appendChild( note );
+			input.setAttribute( 'aria-describedby', note.id );
+		} );
+	}
+
+	/**
+	 * Remove the invalid marker and the error text of one field.
+	 *
+	 * @param {HTMLElement} input Field input.
+	 */
+	function clearField( input ) {
+		input.removeAttribute( 'aria-invalid' );
+		var id = input.getAttribute( 'aria-describedby' );
+		var note = id ? document.getElementById( id ) : null;
+		if ( note && note.classList.contains( 'pdlead-field-error' ) ) {
+			note.parentNode.removeChild( note );
+			input.removeAttribute( 'aria-describedby' );
+		}
+	}
+
+	/**
+	 * Remove every invalid marker and error text of a form.
 	 *
 	 * @param {HTMLElement} form Form element.
 	 */
 	function clearInvalid( form ) {
-		Array.prototype.forEach.call( form.querySelectorAll( '[aria-invalid]' ), function ( input ) {
-			input.removeAttribute( 'aria-invalid' );
-		} );
+		Array.prototype.forEach.call( form.querySelectorAll( '[aria-invalid]' ), clearField );
 	}
 
 	/**
@@ -163,10 +200,12 @@
 	 * @param {HTMLElement} form    Form element.
 	 * @param {string}      message Text or trusted HTML to display.
 	 * @param {boolean}     isError Whether this is an error.
-	 * @param {string[]}    keys    Invalid field keys.
+	 * @param {string[]}    keys     Invalid field keys.
+	 * @param {Object}      messages Error texts keyed by field key.
 	 */
-	function finish( form, message, isError, keys ) {
+	function finish( form, message, isError, keys, messages ) {
 		setStatus( form, message, isError );
+		showFieldMessages( form, messages );
 		var target = markInvalid( form, keys || [] ) || form.querySelector( '.pdlead-status' );
 		if ( target ) {
 			target.focus();
@@ -258,7 +297,7 @@
 				return send( form, true );
 			}
 
-			finish( form, body.message || errorFallback( form ), true, body.fields );
+			finish( form, body.message || errorFallback( form ), true, body.fields, body.messages );
 			resetTurnstile( form );
 		} );
 	}
@@ -349,11 +388,11 @@
 			// Keep the submit button in sync with the required fields.
 			updateSubmitState( form );
 			form.addEventListener( 'input', function ( event ) {
-				event.target.removeAttribute( 'aria-invalid' );
+				clearField( event.target );
 				updateSubmitState( form );
 			} );
 			form.addEventListener( 'change', function ( event ) {
-				event.target.removeAttribute( 'aria-invalid' );
+				clearField( event.target );
 				updateSubmitState( form );
 			} );
 		} );

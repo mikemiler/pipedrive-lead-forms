@@ -36,6 +36,13 @@
 	outline: 1px solid #b32d2e;
 }
 
+.pdlead-field-error {
+	display: block;
+	margin-top: 0.25em;
+	font-size: 0.85em;
+	color: #b32d2e;
+}
+
 .pdlead-row-check input {
 	margin-right: 0.5em;
 }

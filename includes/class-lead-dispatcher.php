@@ -138,10 +138,13 @@ class Pdlead_Lead_Dispatcher {
 	/**
 	 * Dispatch a single submission. Safe to call repeatedly (idempotent).
 	 *
-	 * @param int $id Submission ID.
+	 * @param int              $id      Submission ID.
+	 * @param array|null|false $webhook Result of the custom endpoint call the
+	 *                                  submit request already made after claiming
+	 *                                  the row, or false to claim and call here.
 	 * @return string Resulting status.
 	 */
-	public static function dispatch( $id ) {
+	public static function dispatch( $id, $webhook = false ) {
 		$row = Pdlead_Submission_Store::get( $id );
 		if ( ! $row ) {
 			return 'missing';
@@ -151,8 +154,9 @@ class Pdlead_Lead_Dispatcher {
 		}
 
 		// Claim the row atomically. If another worker (cron vs. synchronous
-		// submit) already holds it, skip to avoid creating duplicates.
-		if ( ! Pdlead_Submission_Store::claim( $id ) ) {
+		// submit) already holds it, skip to avoid creating duplicates. A submit
+		// request that called the endpoint holds the claim already.
+		if ( false === $webhook && ! Pdlead_Submission_Store::claim( $id ) ) {
 			return 'locked';
 		}
 
@@ -188,7 +192,9 @@ class Pdlead_Lead_Dispatcher {
 		if ( Pdlead_Form_CPT::pipedrive_enabled( $form_id ) && '' === (string) $row['pipedrive_lead_id'] ) {
 			$results[ __( 'Pipedrive', 'pipedrive-lead-forms' ) ] = self::dispatch_pipedrive( $id, $row, $payload );
 		}
-		$webhook = Pdlead_Webhook::deliver( $row, $payload );
+		if ( false === $webhook ) {
+			$webhook = Pdlead_Webhook::deliver( $row, $payload );
+		}
 		if ( null !== $webhook ) {
 			$results[ __( 'Custom endpoint', 'pipedrive-lead-forms' ) ] = $webhook;
 		}

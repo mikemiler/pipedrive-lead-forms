@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.9.5
+Stable tag: 1.10.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.10.0 =
+* New: input errors of the custom endpoint reach the visitor. The endpoint is now called while the visitor waits. When it answers HTTP 422 with field errors, e.g. {"success":false,"data":{"errors":{"postal_code":"invalid_plz"}}}, the form shows the validation message of the form, marks the affected fields and shows a text below each of them instead of the success message. The submission is then not stored, emailed or sent to Pipedrive, like a failed validation, so the corrected one is the only one.
+* New: "Error texts" for the custom endpoint, one "error_code: text" per line, e.g. "invalid_plz: Please enter a valid zip code.". Without a text for a code the field is only marked.
+* Error names are matched to form fields through the JSON body: "postal_code": "{plz}" links the error on postal_code to the field plz. Nested keys work as dotted paths ("contact.email"), and a field key works as is.
+* Unchanged: errors on values the visitor does not enter (fixed values, hidden and cookie fields, unknown names), other HTTP errors and network errors still show the success message. The submission is kept and delivered or retried as before, and the owner gets the failure email.
 
 = 1.9.5 =
 * New: "Dropdown placeholder" per form in the submission messages box. Sets the first, empty option of Select fields; leave it empty to keep the default "Please choose".

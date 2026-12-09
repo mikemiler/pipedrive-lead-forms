@@ -58,16 +58,17 @@ class Pdlead_Webhook {
 	 * endpoint starts disabled, so existing forms send nothing new.
 	 *
 	 * @param int $post_id Form post ID.
-	 * @return array { enabled: int, url: string, method: string, headers: string, body: string, sample: string }
+	 * @return array { enabled: int, url: string, method: string, headers: string, body: string, sample: string, messages: string }
 	 */
 	public static function get( $post_id ) {
 		$defaults = array(
-			'enabled' => 0,
-			'url'     => '',
-			'method'  => 'POST',
-			'headers' => '',
-			'body'    => '',
-			'sample'  => '',
+			'enabled'  => 0,
+			'url'      => '',
+			'method'   => 'POST',
+			'headers'  => '',
+			'body'     => '',
+			'sample'   => '',
+			'messages' => '',
 		);
 		$stored   = get_post_meta( $post_id, self::META, true );
 		return is_array( $stored ) ? array_merge( $defaults, $stored ) : $defaults;
@@ -123,7 +124,7 @@ class Pdlead_Webhook {
 		echo '</tbody></table>';
 
 		echo '<h2 class="pdlead-messages-title">' . esc_html__( 'Custom endpoint', 'pipedrive-lead-forms' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'Sends every submission as JSON to your own API, right after it is saved. Failed requests are retried like Pipedrive leads, and the submission log shows what was sent and what the endpoint answered.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Sends every submission as JSON to your own API while the visitor waits for the answer. Failed requests are retried like Pipedrive leads, and the submission log shows what was sent and what the endpoint answered. When the endpoint rejects the input with HTTP 422, the visitor sees an error at the affected fields instead of the success message.', 'pipedrive-lead-forms' ) . '</p>';
 
 		if ( '' !== $error ) {
 			echo '<p class="pdlead-error">' . esc_html( $error ) . ' ' . esc_html__( 'The endpoint stays switched off until this is fixed.', 'pipedrive-lead-forms' ) . '</p>';
@@ -162,6 +163,11 @@ class Pdlead_Webhook {
 
 		echo '<tr><th scope="row">' . esc_html__( 'Variables', 'pipedrive-lead-forms' ) . '</th><td>';
 		self::render_variables( $fields );
+		echo '</td></tr>';
+
+		echo '<tr><th scope="row"><label for="pdlead-webhook-messages">' . esc_html__( 'Error texts', 'pipedrive-lead-forms' ) . '</label></th><td>';
+		echo '<textarea id="pdlead-webhook-messages" name="' . esc_attr( $name ) . '[messages]" rows="4" class="large-text code" placeholder="required: This field is required.&#10;invalid_email: Please enter a valid email address.">' . esc_textarea( $config['messages'] ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'Optional. Texts shown below a field when the endpoint rejects it with HTTP 422, one per line as "error_code: text". The endpoint answers with {"errors": {"name": "error_code"}} (also inside "data"), where name is a key of the JSON body or a field key. Fields are marked in any case; the general text is the validation message of the form.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '</td></tr>';
 
 		echo '<tr><th scope="row"><label for="pdlead-webhook-sample">' . esc_html__( 'Sample data', 'pipedrive-lead-forms' ) . '</label></th><td>';
@@ -314,14 +320,16 @@ class Pdlead_Webhook {
 		$method = strtoupper( $text( 'method' ) );
 
 		return array(
-			'enabled' => '' !== $text( 'enabled' ) ? 1 : 0,
+			'enabled'  => '' !== $text( 'enabled' ) ? 1 : 0,
 			// No whitespace or control characters inside a URL.
-			'url'     => preg_replace( '/[\x00-\x20\x7f]/', '', $text( 'url' ) ),
-			'method'  => in_array( $method, self::METHODS, true ) ? $method : 'POST',
+			'url'      => preg_replace( '/[\x00-\x20\x7f]/', '', $text( 'url' ) ),
+			'method'   => in_array( $method, self::METHODS, true ) ? $method : 'POST',
 			// Keep line breaks, drop every other control character.
-			'headers' => preg_replace( '/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'headers' ) ),
-			'body'    => preg_replace( '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'body' ) ),
-			'sample'  => preg_replace( '/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'sample' ) ),
+			'headers'  => preg_replace( '/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'headers' ) ),
+			'body'     => preg_replace( '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'body' ) ),
+			'sample'   => preg_replace( '/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/', '', $text( 'sample' ) ),
+			// Shown to visitors as plain text only.
+			'messages' => sanitize_textarea_field( $text( 'messages' ) ),
 		);
 	}
 
@@ -629,7 +637,7 @@ class Pdlead_Webhook {
 	 *
 	 * @param array $row     Submission row.
 	 * @param array $payload Decoded submission values.
-	 * @return array|null { ok, retryable, error }, or null when there is nothing to do.
+	 * @return array|null { ok, retryable, error, status_code, response_body }, or null when there is nothing to do.
 	 */
 	public static function deliver( $row, $payload ) {
 		$form_id = (int) $row['form_id'];
@@ -683,10 +691,110 @@ class Pdlead_Webhook {
 		);
 
 		return array(
-			'ok'        => $result['ok'],
-			'retryable' => $result['retryable'],
-			'error'     => $result['error'],
+			'ok'            => $result['ok'],
+			'retryable'     => $result['retryable'],
+			'error'         => $result['error'],
+			'status_code'   => $result['status_code'],
+			'response_body' => $result['response_body'],
 		);
+	}
+
+	/**
+	 * Field errors the visitor can fix, from an HTTP 422 answer of the endpoint
+	 * such as {"success":false,"data":{"errors":{"postal_code":"invalid_plz"}}}.
+	 *
+	 * An error name is a key of the JSON body (its value holds the variable of
+	 * the field, "postal_code": "{plz}"), a dotted path to a nested key
+	 * ("contact.email") or a field key. Errors on values the visitor does not
+	 * enter (fixed values, hidden and cookie fields, unknown names) are left
+	 * out: they need the owner, so such a submission is delivered as failed.
+	 *
+	 * @param int        $form_id Form post ID.
+	 * @param array|null $result  Result of deliver().
+	 * @return array<string,string> Text shown below the field (may be ''), keyed by field key. Empty when there is nothing for the visitor to fix.
+	 */
+	public static function visitor_errors( $form_id, $result ) {
+		if ( ! is_array( $result ) || 422 !== (int) $result['status_code'] ) {
+			return array();
+		}
+		$answer = json_decode( (string) $result['response_body'], true );
+		$errors = array();
+		if ( isset( $answer['data']['errors'] ) && is_array( $answer['data']['errors'] ) ) {
+			$errors = $answer['data']['errors'];
+		} elseif ( isset( $answer['errors'] ) && is_array( $answer['errors'] ) ) {
+			$errors = $answer['errors'];
+		}
+		if ( ! $errors ) {
+			return array();
+		}
+
+		$visible = array();
+		foreach ( Pdlead_Form_CPT::get_fields( $form_id ) as $field ) {
+			if ( ! empty( $field['key'] ) && ! Pdlead_Form_CPT::is_server_value_type( isset( $field['type'] ) ? $field['type'] : 'text' ) ) {
+				$visible[ $field['key'] ] = true;
+			}
+		}
+
+		$config  = self::get( $form_id );
+		$targets = array();
+		self::collect_targets( json_decode( $config['body'], true ), '', $targets );
+		$texts = self::error_texts( $config['messages'] );
+
+		$found = array();
+		foreach ( $errors as $name => $code ) {
+			$name = (string) $name;
+			$key  = isset( $targets[ $name ] ) ? $targets[ $name ] : $name;
+			if ( ! isset( $visible[ $key ] ) || isset( $found[ $key ] ) ) {
+				continue;
+			}
+			$code          = is_scalar( $code ) ? (string) $code : '';
+			$found[ $key ] = isset( $texts[ $code ] ) ? $texts[ $code ] : '';
+		}
+		return $found;
+	}
+
+	/**
+	 * Map the keys of a JSON template to the field whose variable their value
+	 * holds, by full dotted path and by the last key alone.
+	 *
+	 * @param mixed                $node    Decoded template node.
+	 * @param string               $path    Dotted path of the node.
+	 * @param array<string,string> $targets Collects field keys keyed by path and key.
+	 */
+	private static function collect_targets( $node, $path, &$targets ) {
+		if ( is_array( $node ) ) {
+			foreach ( $node as $key => $child ) {
+				self::collect_targets( $child, '' === $path ? (string) $key : $path . '.' . $key, $targets );
+			}
+			return;
+		}
+		if ( ! is_string( $node ) || '' === $path || ! preg_match( '/\{(' . self::VAR_NAME . ')\}/', $node, $m ) ) {
+			return;
+		}
+		$parts = explode( '.', $path );
+		$last  = end( $parts );
+		if ( ! isset( $targets[ $path ] ) ) {
+			$targets[ $path ] = $m[1];
+		}
+		if ( ! isset( $targets[ $last ] ) ) {
+			$targets[ $last ] = $m[1];
+		}
+	}
+
+	/**
+	 * Parse the configured error texts, one "error_code: text" per line.
+	 *
+	 * @param string $raw Configured texts.
+	 * @return array<string,string> Texts keyed by error code.
+	 */
+	private static function error_texts( $raw ) {
+		$texts = array();
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $raw ) as $line ) {
+			if ( preg_match( '/^\s*([A-Za-z0-9_.-]+)\s*:(.*)$/', $line, $m ) && '' !== trim( $m[2] ) ) {
+				$texts[ $m[1] ] = trim( $m[2] );
+			}
+		}
+		return $texts;
 	}
 
 	/**
