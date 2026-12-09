@@ -30,9 +30,11 @@ class Pdlead_Rest_Controller {
 	const TEXTAREA_MAX_LENGTH = 20000;
 
 	/**
-	 * Submission IDs to send to Pipedrive once the visitor has the response.
+	 * Submissions to deliver once the visitor has the response: the result of
+	 * the custom endpoint call made during the request (array or null), or
+	 * false when the endpoint has not been called yet, keyed by submission ID.
 	 *
-	 * @var int[]
+	 * @var array<int,array|null|false>
 	 */
 	private static $deferred = array();
 
@@ -232,6 +234,32 @@ class Pdlead_Rest_Controller {
 			return self::error( 'store_failed', __( 'Could not save your submission. Please try again.', 'pipedrive-lead-forms' ), 500, $form_id );
 		}
 
+		// The custom endpoint is called while the visitor waits, so input it
+		// rejects (HTTP 422 with field errors) is shown at the fields instead of
+		// a success message. The row is claimed first, so the retry cron cannot
+		// send it at the same time.
+		$webhook = false;
+		if ( ! $held && Pdlead_Webhook::is_enabled( $form_id ) && Pdlead_Submission_Store::claim( $id ) ) {
+			$webhook = Pdlead_Webhook::deliver( Pdlead_Submission_Store::get( $id ), $payload );
+			$errors  = Pdlead_Webhook::visitor_errors( $form_id, $webhook );
+			if ( $errors ) {
+				// The visitor corrects and sends again, so this attempt is not
+				// kept, emailed or sent anywhere else, like a failed validation.
+				Pdlead_Submission_Store::delete( $id );
+				self::delete_payload_files( $payload );
+				return self::error(
+					'validation',
+					__( 'Please complete all required fields correctly.', 'pipedrive-lead-forms' ),
+					422,
+					$form_id,
+					array(
+						'fields'   => array_keys( $errors ),
+						'messages' => array_filter( $errors, 'strlen' ),
+					)
+				);
+			}
+		}
+
 		// Backup email: a copy that does not depend on Pipedrive availability or
 		// WP-Cron timing. Enabled by default so a lead is never lost.
 		// Held rows may come from a flood, so their copy carries no attachments.
@@ -243,8 +271,8 @@ class Pdlead_Rest_Controller {
 		// retry. A held row may come from a flood: it gets the backup copy only.
 		if ( ! $held ) {
 			self::defer_shutdown();
-			self::$deferred_mails[] = array( $post, $fields, $payload, $flagged );
-			self::$deferred[]       = (int) $id;
+			self::$deferred_mails[]      = array( $post, $fields, $payload, $flagged );
+			self::$deferred[ (int) $id ] = $webhook;
 		}
 
 		return self::success( $form_id );
@@ -282,8 +310,8 @@ class Pdlead_Rest_Controller {
 		foreach ( $mails as $args ) {
 			Pdlead_Notifier::send( ...$args );
 		}
-		foreach ( $ids as $id ) {
-			Pdlead_Lead_Dispatcher::dispatch( $id );
+		foreach ( $ids as $id => $webhook ) {
+			Pdlead_Lead_Dispatcher::dispatch( $id, $webhook );
 		}
 	}
 
