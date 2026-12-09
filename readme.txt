@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.10.1
+Stable tag: 1.10.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,9 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.10.2 =
+* Fixed: the form's own checks marked a field without a text below it, e.g. an email address without a dot in the domain. They now use the "Error texts" of the form like endpoint errors: "required" for an empty required field and "invalid_email" for an invalid email address, else "*".
 
 = 1.10.1 =
 * New: "Error status" for the custom endpoint: the HTTP status codes whose answer lists field errors, comma separated (default 422, e.g. "400, 422").
