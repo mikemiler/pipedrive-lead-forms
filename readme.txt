@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.11.0
+Stable tag: 1.11.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,6 +76,9 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.11.1 =
+* Fixed: text blocks did not look like the texts of checkbox and consent fields. In both designs they now share the same font size, weight, line height and color; in the "Outline with floating labels" design this includes links and lists. Headings keep their own size.
 
 = 1.11.0 =
 * New: "Text block (HTML)" field type. Shows formatted text anywhere between the form fields, e.g. a heading, a note or a link. The same HTML as in WordPress posts is allowed, and line breaks and paragraphs are kept. A text block submits nothing, so it never appears in emails, Pipedrive or the custom endpoint. Its label is optional and only visible in the form editor.
