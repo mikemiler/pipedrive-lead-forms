@@ -55,7 +55,8 @@
 	}
 
 	/**
-	 * Show the consent text row only when a consent-style type is selected.
+	 * Show the text row only for the types that use it: checkboxes and text
+	 * blocks.
 	 *
 	 * @param {HTMLElement} row Field row.
 	 */
@@ -65,8 +66,8 @@
 		if ( ! type || ! consentRow ) {
 			return;
 		}
-		var isConsent = type.value === 'consent' || type.value === 'checkbox';
-		consentRow.classList.toggle( 'pdlead-consent-hidden', ! isConsent );
+		var hasText = type.value === 'consent' || type.value === 'checkbox' || type.value === 'html';
+		consentRow.classList.toggle( 'pdlead-consent-hidden', ! hasText );
 	}
 
 	/**
@@ -94,8 +95,12 @@
 	 * @param {HTMLElement} row Field row.
 	 */
 	function syncType( row ) {
+		var type = row.querySelector( 'select[name="pdlead_field_type[]"]' );
 		toggleConsent( row );
 		toggleCookieList( row );
+		// Text blocks have no key, value or mapping. The inputs are only hidden,
+		// not disabled, because save() pairs all columns by submit position.
+		row.classList.toggle( 'pdlead-field-row-text', !! type && type.value === 'html' );
 	}
 
 	function addRow() {

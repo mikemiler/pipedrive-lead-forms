@@ -18,6 +18,14 @@
 	display: none;
 }
 
+/* Text blocks use only the label, the type and the text row below. */
+.pdlead-field-row-text [name="pdlead_field_key[]"],
+.pdlead-field-row-text [name="pdlead_field_required[]"],
+.pdlead-field-row-text [name="pdlead_field_options[]"],
+.pdlead-field-row-text [name="pdlead_field_map[]"] {
+	visibility: hidden;
+}
+
 .pdlead-fields-table .pdlead-handle-col {
 	width: 28px;
 }

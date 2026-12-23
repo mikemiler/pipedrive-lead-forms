@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.10.2
+Stable tag: 1.11.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,9 @@ Pipedrive lead.
 A Hidden field type sends a fixed value with every submission, for example to
 prefill a Pipedrive organization field. The value is set in the form editor,
 added on the server and never shown to the visitor.
+
+A Text block field type shows formatted text (HTML) anywhere between the fields,
+for example a heading, a note or a link. It submits nothing.
 
 = Cookies =
 
@@ -73,6 +76,10 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.11.0 =
+* New: "Text block (HTML)" field type. Shows formatted text anywhere between the form fields, e.g. a heading, a note or a link. The same HTML as in WordPress posts is allowed, and line breaks and paragraphs are kept. A text block submits nothing, so it never appears in emails, Pipedrive or the custom endpoint. Its label is optional and only visible in the form editor.
+* Changed: the text of checkbox and consent fields is now labeled "Text (HTML allowed)" in the form editor, since text blocks use the same input.
 
 = 1.10.2 =
 * Fixed: the form's own checks marked a field without a text below it, e.g. an email address without a dot in the domain. They now use the "Error texts" of the form like endpoint errors: "required" for an empty required field and "invalid_email" for an invalid email address, else "*".
