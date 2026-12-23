@@ -350,7 +350,7 @@ class Pdlead_Form_Renderer {
 		// field instead; it still needs the attribute to detect an empty field.
 		$placeholder = $label;
 
-		// Hidden and cookie values are added on the server at submission, so
+		// Server-side values are added on the server at submission, so
 		// nothing is rendered: visitors can neither see nor change them.
 		if ( Pdlead_Form_CPT::is_server_value_type( $type ) ) {
 			return '';

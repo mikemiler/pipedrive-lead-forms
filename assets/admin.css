@@ -26,6 +26,16 @@
 	visibility: hidden;
 }
 
+/* Page last modified fields pick a page instead of typing a value. */
+.pdlead-page-select,
+.pdlead-field-row-page [name="pdlead_field_options[]"] {
+	display: none;
+}
+
+.pdlead-field-row-page .pdlead-page-select {
+	display: block;
+}
+
 .pdlead-fields-table .pdlead-handle-col {
 	width: 28px;
 }

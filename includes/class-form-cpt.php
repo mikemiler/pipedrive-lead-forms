@@ -69,6 +69,7 @@ class Pdlead_Form_CPT {
 			'file'     => __( 'File Upload', 'pipedrive-lead-forms' ),
 			'hidden'   => __( 'Hidden (fixed value)', 'pipedrive-lead-forms' ),
 			'cookie'   => __( 'Cookie value', 'pipedrive-lead-forms' ),
+			'modified' => __( 'Page last modified (hidden)', 'pipedrive-lead-forms' ),
 			'html'     => __( 'Text block (HTML)', 'pipedrive-lead-forms' ),
 		);
 	}
@@ -120,7 +121,22 @@ class Pdlead_Form_CPT {
 	 * @return bool
 	 */
 	public static function is_server_value_type( $type ) {
-		return 'hidden' === $type || 'cookie' === $type;
+		return in_array( $type, array( 'hidden', 'cookie', 'modified' ), true );
+	}
+
+	/**
+	 * Date a published page was last saved, in the site's time zone. Formatted
+	 * as Y-m-d, the format Pipedrive date fields accept.
+	 *
+	 * @param int $page_id Page ID.
+	 * @return string Date, '' when the page is missing or not published.
+	 */
+	public static function page_modified_date( $page_id ) {
+		// Without an ID WordPress would fall back to the current global post.
+		if ( $page_id <= 0 || 'publish' !== get_post_status( $page_id ) ) {
+			return '';
+		}
+		return (string) get_post_modified_time( 'Y-m-d', false, $page_id );
 	}
 
 	/**
@@ -454,6 +470,7 @@ class Pdlead_Form_CPT {
 		echo '<p class="description">' . esc_html__( 'Lead fields are the custom fields leads share with deals in Pipedrive. Values Pipedrive cannot accept are added to the lead note instead.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'For Select fields, separate options with commas. To show a different text than the submitted value, write Label|value, e.g. "United for Children|unicef".', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'For Hidden fields, enter the fixed value in the Options / value column. For Cookie value fields, pick the cookie to read from the suggestions (the cookies listed in the settings) or type any other cookie name. Both are added on the server at submission and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'A Page last modified field sends the date the selected page was last saved, e.g. your terms and conditions, as YYYY-MM-DD. It is read at submission and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'A Text block shows formatted text between the fields and submits nothing. Its label is optional, only visible here and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
 		if ( null === $pd_fields['org'] || null === $pd_fields['lead'] ) {
 			echo '<p class="description">' . esc_html__( 'Pipedrive organization or lead fields could not be loaded. Save a valid API token and run "Test Pipedrive connection" in the settings to map form fields to them.', 'pipedrive-lead-forms' ) . '</p>';
@@ -562,7 +579,9 @@ class Pdlead_Form_CPT {
 		// Cookie value rows suggest the known cookie names but still accept any
 		// name; admin-forms.js keeps the list attribute in sync with the type.
 		$list = 'cookie' === $field['type'] ? ' list="pdlead-cookie-names"' : '';
-		echo '<td><input type="text" name="pdlead_field_options[]" value="' . esc_attr( $field['options'] ) . '" class="widefat"' . $list . ' /></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $list is a fixed attribute string.
+		echo '<td><input type="text" name="pdlead_field_options[]" value="' . esc_attr( $field['options'] ) . '" class="widefat"' . $list . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $list is a fixed attribute string.
+		self::render_page_select( 'modified' === $field['type'] ? (int) $field['options'] : 0 );
+		echo '</td>';
 
 		echo '<td><select name="pdlead_field_map[]">';
 		foreach ( self::map_targets() as $value => $label ) {
@@ -603,6 +622,32 @@ class Pdlead_Form_CPT {
 		echo '<textarea name="pdlead_field_consent[]" rows="2" class="widefat pdlead-consent-text" placeholder="' . esc_attr__( 'e.g. <strong>Bold text</strong> or a link to the <a href="/privacy">privacy policy</a>.', 'pipedrive-lead-forms' ) . '">' . esc_textarea( $field['consent_text'] ) . '</textarea>';
 		echo '</label></td>';
 		echo '</tr>';
+	}
+
+	/**
+	 * Render the page dropdown of a Page last modified row. It has no name, so
+	 * it is not submitted: admin-forms.js shows it instead of the Options input
+	 * and copies the chosen page ID there. A stored page that is no longer
+	 * published is still listed, so saving the form never drops it.
+	 *
+	 * @param int $current Stored page ID, 0 for none.
+	 */
+	private static function render_page_select( $current ) {
+		$pages = array();
+		foreach ( get_pages() as $page ) {
+			$pages[ $page->ID ] = '' !== $page->post_title ? $page->post_title : '#' . $page->ID;
+		}
+		if ( $current > 0 && ! isset( $pages[ $current ] ) ) {
+			/* translators: %d: page ID. */
+			$pages[ $current ] = sprintf( __( 'Page #%d (not available)', 'pipedrive-lead-forms' ), $current );
+		}
+
+		echo '<select class="widefat pdlead-page-select" aria-label="' . esc_attr__( 'Page', 'pipedrive-lead-forms' ) . '">';
+		echo '<option value="">' . esc_html__( 'Select a page', 'pipedrive-lead-forms' ) . '</option>';
+		foreach ( $pages as $id => $title ) {
+			echo '<option value="' . esc_attr( $id ) . '" ' . selected( $current, $id, false ) . '>' . esc_html( $title ) . '</option>';
+		}
+		echo '</select>';
 	}
 
 	/**

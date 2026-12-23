@@ -4,7 +4,7 @@ Tags: pipedrive, leads, forms, crm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.11.1
+Stable tag: 1.12.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,6 +76,10 @@ Updates are delivered via GitHub, not wordpress.org.
 * Leads are sent to Pipedrive right after the visitor gets the response (PHP-FPM or LiteSpeed). Failed attempts are retried by WP-Cron, so on a site with WP-Cron disabled a real system cron must call wp-cron.php.
 
 == Changelog ==
+
+= 1.12.0 =
+* New: "Page last modified (hidden)" field type. Pick a published page in the form editor, e.g. your terms and conditions, and every submission carries the date that page was last saved (YYYY-MM-DD, in the site's time zone). The date is read on the server at submission, is never part of the page HTML and cannot be changed by the visitor. It can be mapped like any other field, including to Pipedrive date fields. If the page is no longer published, the value stays empty and the lead is sent anyway.
+* New: the JSON body of the custom endpoint can be left empty. Every form field is then sent under its own key, including fields added to the form later. Existing JSON bodies work as before.
 
 = 1.11.1 =
 * Fixed: text blocks did not look like the texts of checkbox and consent fields. In both designs they now share the same font size, weight, line height and color; in the "Outline with floating labels" design this includes links and lists. Headings keep their own size.
