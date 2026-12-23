@@ -359,6 +359,12 @@ class Pdlead_Form_Renderer {
 		ob_start();
 
 		switch ( $type ) {
+			case 'html':
+				?>
+				<div class="pdlead-row pdlead-text"><?php echo wp_kses_post( wpautop( isset( $field['consent_text'] ) ? $field['consent_text'] : '' ) ); ?></div>
+				<?php
+				break;
+
 			case 'textarea':
 				?>
 				<p class="pdlead-row">

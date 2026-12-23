@@ -14,6 +14,14 @@
 	font-weight: 600;
 }
 
+.pdlead-text > :first-child {
+	margin-top: 0;
+}
+
+.pdlead-text > :last-child {
+	margin-bottom: 0;
+}
+
 .pdlead-row-check label {
 	font-weight: 400;
 }

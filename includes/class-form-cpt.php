@@ -69,6 +69,7 @@ class Pdlead_Form_CPT {
 			'file'     => __( 'File Upload', 'pipedrive-lead-forms' ),
 			'hidden'   => __( 'Hidden (fixed value)', 'pipedrive-lead-forms' ),
 			'cookie'   => __( 'Cookie value', 'pipedrive-lead-forms' ),
+			'html'     => __( 'Text block (HTML)', 'pipedrive-lead-forms' ),
 		);
 	}
 
@@ -453,6 +454,7 @@ class Pdlead_Form_CPT {
 		echo '<p class="description">' . esc_html__( 'Lead fields are the custom fields leads share with deals in Pipedrive. Values Pipedrive cannot accept are added to the lead note instead.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'For Select fields, separate options with commas. To show a different text than the submitted value, write Label|value, e.g. "United for Children|unicef".', 'pipedrive-lead-forms' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'For Hidden fields, enter the fixed value in the Options / value column. For Cookie value fields, pick the cookie to read from the suggestions (the cookies listed in the settings) or type any other cookie name. Both are added on the server at submission and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'A Text block shows formatted text between the fields and submits nothing. Its label is optional, only visible here and never shown to the visitor.', 'pipedrive-lead-forms' ) . '</p>';
 		if ( null === $pd_fields['org'] || null === $pd_fields['lead'] ) {
 			echo '<p class="description">' . esc_html__( 'Pipedrive organization or lead fields could not be loaded. Save a valid API token and run "Test Pipedrive connection" in the settings to map form fields to them.', 'pipedrive-lead-forms' ) . '</p>';
 		}
@@ -592,13 +594,13 @@ class Pdlead_Form_CPT {
 
 		echo '</tr>';
 
-		// Consent text lives in its own full-width row directly below the field.
-		// It is only relevant for consent fields, so admin-forms.js shows this row
-		// only when the consent type is selected. The textarea still posts in field
-		// order, so the index alignment in save() stays intact.
+		// The consent text, or the content of a text block, lives in its own
+		// full-width row directly below the field. admin-forms.js shows this row
+		// only for the types that use it. The textarea still posts in field order,
+		// so the index alignment in save() stays intact.
 		echo '<tr class="pdlead-consent-row">';
-		echo '<td colspan="8"><label class="pdlead-consent-label">' . esc_html__( 'Consent text', 'pipedrive-lead-forms' ) . ' ';
-		echo '<textarea name="pdlead_field_consent[]" rows="2" class="widefat pdlead-consent-text" placeholder="' . esc_attr__( 'HTML links allowed, e.g. I accept the <a href="/privacy">privacy policy</a>.', 'pipedrive-lead-forms' ) . '">' . esc_textarea( $field['consent_text'] ) . '</textarea>';
+		echo '<td colspan="8"><label class="pdlead-consent-label">' . esc_html__( 'Text (HTML allowed)', 'pipedrive-lead-forms' ) . ' ';
+		echo '<textarea name="pdlead_field_consent[]" rows="2" class="widefat pdlead-consent-text" placeholder="' . esc_attr__( 'e.g. <strong>Bold text</strong> or a link to the <a href="/privacy">privacy policy</a>.', 'pipedrive-lead-forms' ) . '">' . esc_textarea( $field['consent_text'] ) . '</textarea>';
 		echo '</label></td>';
 		echo '</tr>';
 	}
@@ -689,6 +691,25 @@ class Pdlead_Form_CPT {
 		$count = count( $labels );
 		for ( $i = 0; $i < $count; $i++ ) {
 			$label = sanitize_text_field( $labels[ $i ] );
+			$text  = isset( $consents[ $i ] ) ? wp_kses_post( $consents[ $i ] ) : '';
+
+			// A text block only displays its content. Without a key it submits no
+			// value and cannot take the key of a real field.
+			if ( isset( $types[ $i ] ) && 'html' === $types[ $i ] ) {
+				if ( '' !== $label || '' !== trim( $text ) ) {
+					$fields[] = array(
+						'key'          => '',
+						'label'        => $label,
+						'type'         => 'html',
+						'required'     => 'no',
+						'options'      => '',
+						'map_to'       => 'none',
+						'consent_text' => $text,
+					);
+				}
+				continue;
+			}
+
 			if ( '' === $label ) {
 				continue; // Skip empty template rows.
 			}
@@ -720,7 +741,7 @@ class Pdlead_Form_CPT {
 				'required'     => ( ! self::is_server_value_type( $type ) && isset( $required[ $i ] ) && 'yes' === $required[ $i ] ) ? 'yes' : 'no',
 				'options'      => isset( $options[ $i ] ) ? sanitize_text_field( $options[ $i ] ) : '',
 				'map_to'       => $map,
-				'consent_text' => isset( $consents[ $i ] ) ? wp_kses_post( $consents[ $i ] ) : '',
+				'consent_text' => $text,
 			);
 		}
 
