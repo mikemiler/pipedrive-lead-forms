@@ -79,6 +79,7 @@ Updates are delivered via GitHub, not wordpress.org.
 
 = 1.12.0 =
 * New: "Page last modified (hidden)" field type. Pick a published page in the form editor, e.g. your terms and conditions, and every submission carries the date that page was last saved (YYYY-MM-DD, in the site's time zone). The date is read on the server at submission, is never part of the page HTML and cannot be changed by the visitor. It can be mapped like any other field, including to Pipedrive date fields. If the page is no longer published, the value stays empty and the lead is sent anyway.
+* New: the JSON body of the custom endpoint can be left empty. Every form field is then sent under its own key, including fields added to the form later. Existing JSON bodies work as before.
 
 = 1.11.1 =
 * Fixed: text blocks did not look like the texts of checkbox and consent fields. In both designs they now share the same font size, weight, line height and color; in the "Outline with floating labels" design this includes links and lists. Headings keep their own size.

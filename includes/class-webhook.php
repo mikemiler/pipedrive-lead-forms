@@ -160,7 +160,7 @@ class Pdlead_Webhook {
 
 		echo '<tr class="pdlead-webhook-body-row"><th scope="row"><label for="pdlead-webhook-body">' . esc_html__( 'JSON body', 'pipedrive-lead-forms' ) . '</label></th><td>';
 		echo '<textarea id="pdlead-webhook-body" name="' . esc_attr( $name ) . '[body]" rows="12" class="large-text code">' . esc_textarea( $config['body'] ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'Write the JSON the endpoint expects. Fixed values are plain JSON ("source": "website", "priority": 2). Variables go inside strings ("email": "{email}"). A string that is only one variable takes its typed value: checkboxes become true or false, file fields a list of file names. Values are escaped automatically.', 'pipedrive-lead-forms' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Leave empty to send all form fields under their keys, including fields you add later. Or write the JSON the endpoint expects. Fixed values are plain JSON ("source": "website", "priority": 2). Variables go inside strings ("email": "{email}"). A string that is only one variable takes its typed value: checkboxes become true or false, file fields a list of file names. Values are escaped automatically.', 'pipedrive-lead-forms' ) . '</p>';
 		echo '</td></tr>';
 
 		echo '<tr><th scope="row">' . esc_html__( 'Variables', 'pipedrive-lead-forms' ) . '</th><td>';
@@ -385,7 +385,7 @@ class Pdlead_Webhook {
 	 */
 	private static function body_error( $body ) {
 		if ( '' === trim( $body ) ) {
-			return __( 'The JSON body is empty.', 'pipedrive-lead-forms' );
+			return ''; // All form fields are sent, see build().
 		}
 		json_decode( $body );
 		if ( JSON_ERROR_NONE !== json_last_error() ) {
@@ -401,7 +401,8 @@ class Pdlead_Webhook {
 	 * The template is decoded and variables are replaced inside its string
 	 * values only, then the result is encoded again. Replacing on the raw text
 	 * would break the JSON as soon as a value contains a quote or line break,
-	 * and a value can never inject a variable or JSON of its own.
+	 * and a value can never inject a variable or JSON of its own. An empty
+	 * template sends every form field under its own key.
 	 *
 	 * @param array   $config  Endpoint settings.
 	 * @param WP_Post $form    Form post.
@@ -433,7 +434,12 @@ class Pdlead_Webhook {
 		);
 
 		if ( '' === $request['error'] && 'GET' !== $config['method'] ) {
-			$request['data'] = self::fill( json_decode( $config['body'] ), $vars, $unknown );
+			if ( '' === trim( $config['body'] ) ) {
+				$keys            = array_filter( array_column( $fields, 'key' ), 'strlen' );
+				$request['data'] = (object) array_intersect_key( $vars, array_flip( $keys ) );
+			} else {
+				$request['data'] = self::fill( json_decode( $config['body'] ), $vars, $unknown );
+			}
 			$request['body'] = (string) wp_json_encode( $request['data'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		}
 
