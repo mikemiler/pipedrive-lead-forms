@@ -136,7 +136,7 @@ class Pdlead_Notifier {
 			}
 			echo '<li><code>{' . esc_html( $field['key'] ) . '}</code> ' . esc_html( isset( $field['label'] ) ? $field['label'] : '' ) . '</li>';
 		}
-		echo '<li><code>{all_fields}</code> ' . esc_html__( 'All fields the visitor filled in, one "Label: value" per line (without hidden and cookie value fields)', 'pipedrive-lead-forms' ) . '</li>';
+		echo '<li><code>{all_fields}</code> ' . esc_html__( 'All fields the visitor filled in, one "Label: value" per line (without hidden, cookie value and page last modified fields)', 'pipedrive-lead-forms' ) . '</li>';
 		echo '<li><code>{form_title}</code> ' . esc_html__( 'Title of this form', 'pipedrive-lead-forms' ) . '</li>';
 		echo '<li><code>{site_name}</code> ' . esc_html__( 'Name of this website', 'pipedrive-lead-forms' ) . '</li>';
 		echo '</ul>';
@@ -290,7 +290,7 @@ class Pdlead_Notifier {
 
 			$vars[ '{' . $key . '}' ] = $value;
 
-			// Hidden and cookie values are internal and never shown to visitors.
+			// Server-side values are internal and never shown to visitors.
 			if ( '' !== $value && ! Pdlead_Form_CPT::is_server_value_type( $type ) ) {
 				$label   = isset( $field['label'] ) ? $field['label'] : $key;
 				$lines[] = $label . ': ' . $value;

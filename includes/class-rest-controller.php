@@ -370,6 +370,10 @@ class Pdlead_Rest_Controller {
 					$name            = preg_replace( '/[^A-Za-z0-9_.-]/', '', isset( $field['options'] ) ? (string) $field['options'] : '' );
 					$payload[ $key ] = self::clean_cookie_value( self::read_cookie( $name ) );
 					break;
+				case 'modified':
+					// Page chosen in the form definition, never from the request.
+					$payload[ $key ] = Pdlead_Form_CPT::page_modified_date( isset( $field['options'] ) ? (int) $field['options'] : 0 );
+					break;
 				case 'file':
 					// Files arrive via $_FILES, not the text params. The actual
 					// stored metadata is merged in later (see process_uploads).

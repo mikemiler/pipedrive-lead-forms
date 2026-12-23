@@ -1005,6 +1005,9 @@ class Pdlead_Webhook {
 				case 'cookie':
 					$value = 'sample_' . $options;
 					break;
+				case 'modified':
+					$value = Pdlead_Form_CPT::page_modified_date( (int) $options );
+					break;
 				default:
 					/* translators: %s: field label. */
 					$value = sprintf( __( 'Sample %s', 'pipedrive-lead-forms' ), $label );

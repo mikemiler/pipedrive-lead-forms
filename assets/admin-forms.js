@@ -90,6 +90,30 @@
 	}
 
 	/**
+	 * Show the page dropdown instead of the Options input in page last modified
+	 * rows and copy the chosen page ID to that input, which is what save()
+	 * reads. Switching to another type clears the ID again.
+	 *
+	 * @param {HTMLElement} row Field row.
+	 */
+	function syncPageSelect( row ) {
+		var type = row.querySelector( 'select[name="pdlead_field_type[]"]' );
+		var input = row.querySelector( 'input[name="pdlead_field_options[]"]' );
+		var select = row.querySelector( '.pdlead-page-select' );
+		if ( ! type || ! input || ! select ) {
+			return;
+		}
+		var isPage = type.value === 'modified';
+		row.classList.toggle( 'pdlead-field-row-page', isPage );
+		if ( isPage ) {
+			input.value = select.value;
+		} else if ( select.value !== '' ) {
+			select.value = '';
+			input.value = '';
+		}
+	}
+
+	/**
 	 * Apply everything that depends on the selected field type.
 	 *
 	 * @param {HTMLElement} row Field row.
@@ -98,6 +122,7 @@
 		var type = row.querySelector( 'select[name="pdlead_field_type[]"]' );
 		toggleConsent( row );
 		toggleCookieList( row );
+		syncPageSelect( row );
 		// Text blocks have no key, value or mapping. The inputs are only hidden,
 		// not disabled, because save() pairs all columns by submit position.
 		row.classList.toggle( 'pdlead-field-row-text', !! type && type.value === 'html' );
@@ -147,7 +172,8 @@
 	 * Prefill an empty Options column when a Pipedrive choice field is chosen
 	 * as mapping target, and switch the field to a Select, so the submitted
 	 * value matches a Pipedrive option label. Hidden and cookie fields are left
-	 * alone: their value or cookie name is typed in manually.
+	 * alone: their value or cookie name is typed in manually. So are page last
+	 * modified fields, which hold a page ID.
 	 *
 	 * @param {HTMLElement} row Field row.
 	 */
@@ -157,7 +183,7 @@
 		var type = row.querySelector( 'select[name="pdlead_field_type[]"]' );
 		var selected = map ? map.options[ map.selectedIndex ] : null;
 		var labels = selected ? selected.getAttribute( 'data-pdlead-options' ) : null;
-		if ( ! labels || ! input || input.value.trim() !== '' || ( type && ( type.value === 'hidden' || type.value === 'cookie' ) ) ) {
+		if ( ! labels || ! input || input.value.trim() !== '' || ( type && [ 'hidden', 'cookie', 'modified' ].indexOf( type.value ) !== -1 ) ) {
 			return;
 		}
 		input.value = labels;
@@ -179,6 +205,9 @@
 			if ( event.target.value === 'file' && map && map.value === 'none' ) {
 				map.value = 'file';
 			}
+		}
+		if ( event.target.classList.contains( 'pdlead-page-select' ) ) {
+			syncPageSelect( row );
 		}
 		if ( event.target.name === 'pdlead_field_map[]' ) {
 			prefillOptions( row );
