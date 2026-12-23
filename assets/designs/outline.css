@@ -126,6 +126,26 @@
 	color: inherit;
 }
 
+/* Checkbox texts and text blocks share one text style. Paragraphs and lists
+   inherit it, so a theme cannot style them differently; headings keep their
+   own size. */
+
+.pdlead-design-outline .pdlead-row-check label,
+.pdlead-design-outline .pdlead-text,
+.pdlead-design-outline .pdlead-text :is(p, ul, ol, li) {
+	color: inherit;
+	font-size: 14px;
+	font-weight: 300;
+	line-height: 1.2;
+}
+
+.pdlead-design-outline .pdlead-row-check a,
+.pdlead-design-outline .pdlead-text a {
+	color: inherit;
+	font-weight: 400;
+	text-decoration: underline;
+}
+
 /* Checkboxes. Absolute positioning instead of flex, so links and bold text
    inside the consent text stay inline. */
 
@@ -135,9 +155,6 @@
 	min-height: 32px;
 	margin: 0;
 	padding-left: 50px;
-	font-size: 14px;
-	font-weight: 300;
-	line-height: 1.2;
 	cursor: pointer;
 }
 
@@ -170,12 +187,6 @@
 	border-color: var(--pdlead-error);
 	box-shadow: none;
 	outline: none;
-}
-
-.pdlead-design-outline .pdlead-row-check a {
-	color: inherit;
-	font-weight: 400;
-	text-decoration: underline;
 }
 
 /* The required attribute already marks consent checkboxes for screen readers. */

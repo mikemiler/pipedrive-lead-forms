@@ -22,7 +22,8 @@
 	margin-bottom: 0;
 }
 
-.pdlead-row-check label {
+.pdlead-row-check label,
+.pdlead-text {
 	font-weight: 400;
 }
 
